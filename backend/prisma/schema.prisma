@@ -1,0 +1,286 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdminRole {
+  ADMIN
+  SUPERVISOR
+}
+
+// A unique, single-value enum enforces one factory per database.
+enum FactoryScope {
+  SINGLE_FACTORY
+}
+
+enum RoomCode {
+  RAW_MATERIAL_PREPARATION
+  WASHING_CUTTING
+  SEASONING_MIXING
+  PACKAGING
+  COLD_STORAGE
+  QUALITY_CONTROL
+}
+
+enum CameraSlot {
+  ONE
+  TWO
+  THREE
+  FOUR
+}
+
+enum CameraConnectivityStatus {
+  DISCONNECTED
+  CONNECTING
+  CONNECTED
+  ERROR
+}
+
+enum ShiftSlot {
+  FIRST
+  SECOND
+}
+
+enum PPECode {
+  HAIRNET
+  MASK
+  GLOVES
+  PROTECTIVE_COAT
+  SAFETY_FOOTWEAR
+}
+
+enum DetectionStatus {
+  COMPLIANT
+  VIOLATION
+  UNVERIFIED
+}
+
+enum SafetyAlertStatus {
+  OPEN
+  RESOLVED
+  LOST_TRACKING
+}
+
+enum EvidenceType {
+  VIOLATION
+  RESOLUTION
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+}
+
+enum NotificationDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model Admin {
+  id             String         @id @default(uuid()) @db.Uuid
+  email          String         @unique @db.VarChar(254)
+  displayName    String         @db.VarChar(120)
+  // Encoded password hash only; no credentials or accounts are seeded.
+  passwordHash   String         @db.VarChar(255)
+  role           AdminRole      @default(SUPERVISOR)
+  isActive       Boolean        @default(true)
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @db.Timestamptz(3)
+  resolvedAlerts SafetyAlert[]  @relation("AlertResolver")
+  notifications  Notification[]
+}
+
+model Factory {
+  id        String       @id @default(uuid()) @db.Uuid
+  scope     FactoryScope @unique @default(SINGLE_FACTORY)
+  name      String       @db.VarChar(160)
+  timezone  String       @default("Asia/Seoul") @db.VarChar(64)
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @db.Timestamptz(3)
+  rooms     Room[]
+  workers   Worker[]
+  shifts    Shift[]
+}
+
+model Room {
+  id              String               @id @default(uuid()) @db.Uuid
+  factoryId       String               @db.Uuid
+  code            RoomCode
+  name            String               @db.VarChar(160)
+  createdAt       DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime             @updatedAt @db.Timestamptz(3)
+  factory         Factory              @relation(fields: [factoryId], references: [id], onDelete: Restrict)
+  cameras         Camera[]
+  ppeRequirements RoomPPERequirement[]
+
+  @@unique([factoryId, code])
+}
+
+model Camera {
+  id                 String                   @id @default(uuid()) @db.Uuid
+  roomId             String                   @db.Uuid
+  slot               CameraSlot
+  name               String                   @db.VarChar(160)
+  // Optional non-secret stream locator. Store credentials separately in future.
+  streamUrl          String?                  @db.Text
+  connectivityStatus CameraConnectivityStatus @default(DISCONNECTED)
+  lastSeenAt         DateTime?                @db.Timestamptz(3)
+  statusChangedAt    DateTime                 @default(now()) @db.Timestamptz(3)
+  isActive           Boolean                  @default(true)
+  createdAt          DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime                 @updatedAt @db.Timestamptz(3)
+  room               Room                     @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  detections         Detection[]
+
+  @@unique([roomId, slot])
+  @@index([connectivityStatus, lastSeenAt])
+}
+
+model Worker {
+  id           String        @id @default(uuid()) @db.Uuid
+  factoryId    String        @db.Uuid
+  employeeCode String        @db.VarChar(64)
+  displayName  String        @db.VarChar(120)
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+  factory      Factory       @relation(fields: [factoryId], references: [id], onDelete: Restrict)
+  assignments  WorkerShift[]
+
+  @@unique([factoryId, employeeCode])
+}
+
+model Shift {
+  id          String        @id @default(uuid()) @db.Uuid
+  factoryId   String        @db.Uuid
+  slot        ShiftSlot
+  name        String        @db.VarChar(100)
+  // Local wall-clock minutes 0..1439 in Factory.timezone; end <= start crosses midnight.
+  startMinute Int
+  endMinute   Int
+  isActive    Boolean       @default(true)
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @db.Timestamptz(3)
+  factory     Factory       @relation(fields: [factoryId], references: [id], onDelete: Restrict)
+  assignments WorkerShift[]
+
+  @@unique([factoryId, slot])
+}
+
+model WorkerShift {
+  id        String   @id @default(uuid()) @db.Uuid
+  workerId  String   @db.Uuid
+  shiftId   String   @db.Uuid
+  // Factory-local date on which the shift starts; not a UTC instant.
+  workDate  DateTime @db.Date
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  worker    Worker   @relation(fields: [workerId], references: [id], onDelete: Restrict)
+  shift     Shift    @relation(fields: [shiftId], references: [id], onDelete: Restrict)
+
+  @@unique([workerId, shiftId, workDate])
+  @@index([shiftId, workDate])
+}
+
+model PPEType {
+  id           String               @id @default(uuid()) @db.Uuid
+  code         PPECode              @unique
+  name         String               @db.VarChar(100)
+  createdAt    DateTime             @default(now()) @db.Timestamptz(3)
+  requirements RoomPPERequirement[]
+  detections   Detection[]
+}
+
+model RoomPPERequirement {
+  roomId                  String   @db.Uuid
+  ppeTypeId               String   @db.Uuid
+  isRequired              Boolean  @default(true)
+  violationConfirmationMs Int      @default(3000)
+  createdAt               DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime @updatedAt @db.Timestamptz(3)
+  room                    Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  ppeType                 PPEType  @relation(fields: [ppeTypeId], references: [id], onDelete: Restrict)
+
+  @@id([roomId, ppeTypeId])
+  @@index([ppeTypeId])
+}
+
+// One PPE observation for an anonymous track at a camera at a timestamp.
+// There is intentionally NO Worker or WorkerShift relation.
+model Detection {
+  id                String          @id @default(uuid()) @db.Uuid
+  cameraId          String          @db.Uuid
+  ppeTypeId         String          @db.Uuid
+  trackingSessionId String          @db.Uuid
+  trackingId        String          @db.VarChar(100)
+  status            DetectionStatus @default(UNVERIFIED)
+  confidence        Float?
+  modelVersion      String          @db.VarChar(120)
+  observedAt        DateTime        @db.Timestamptz(3)
+  createdAt         DateTime        @default(now()) @db.Timestamptz(3)
+  camera            Camera          @relation(fields: [cameraId], references: [id], onDelete: Restrict)
+  ppeType           PPEType         @relation(fields: [ppeTypeId], references: [id], onDelete: Restrict)
+  originatingAlert  SafetyAlert?
+
+  @@unique([cameraId, trackingSessionId, trackingId, ppeTypeId, observedAt])
+  @@index([cameraId, observedAt])
+  @@index([ppeTypeId, status, observedAt])
+}
+
+// Camera, room, PPE and anonymous track derive from the originating detection.
+model SafetyAlert {
+  id                     String            @id @default(uuid()) @db.Uuid
+  originatingDetectionId String            @unique @db.Uuid
+  status                 SafetyAlertStatus @default(OPEN)
+  firstViolationAt       DateTime          @db.Timestamptz(3)
+  confirmedAt            DateTime          @db.Timestamptz(3)
+  // Snapshot of policy when confirmed; default three seconds, no inference logic.
+  confirmationWindowMs   Int               @default(3000)
+  createdAt              DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime          @updatedAt @db.Timestamptz(3)
+  resolvedAt             DateTime?         @db.Timestamptz(3)
+  lostTrackingAt         DateTime?         @db.Timestamptz(3)
+  resolvedById           String?           @db.Uuid
+  originatingDetection   Detection         @relation(fields: [originatingDetectionId], references: [id], onDelete: Restrict)
+  resolvedBy             Admin?            @relation("AlertResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  evidence               AlertEvidence[]
+  notifications          Notification[]
+
+  @@index([status, createdAt])
+  @@index([resolvedById])
+}
+
+model AlertEvidence {
+  id         String       @id @default(uuid()) @db.Uuid
+  alertId    String       @db.Uuid
+  type       EvidenceType
+  filePath   String       @db.Text
+  capturedAt DateTime     @db.Timestamptz(3)
+  createdAt  DateTime     @default(now()) @db.Timestamptz(3)
+  alert      SafetyAlert  @relation(fields: [alertId], references: [id], onDelete: Cascade)
+
+  @@unique([alertId, type, filePath])
+  @@index([alertId, type, capturedAt])
+}
+
+model Notification {
+  id             String                     @id @default(uuid()) @db.Uuid
+  adminId        String                     @db.Uuid
+  alertId        String                     @db.Uuid
+  channel        NotificationChannel        @default(IN_APP)
+  deliveryStatus NotificationDeliveryStatus @default(PENDING)
+  createdAt      DateTime                   @default(now()) @db.Timestamptz(3)
+  sentAt         DateTime?                  @db.Timestamptz(3)
+  readAt         DateTime?                  @db.Timestamptz(3)
+  admin          Admin                      @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  alert          SafetyAlert                @relation(fields: [alertId], references: [id], onDelete: Cascade)
+
+  @@unique([adminId, alertId, channel])
+  @@index([adminId, readAt, createdAt])
+  @@index([alertId])
+  @@index([deliveryStatus, createdAt])
+}

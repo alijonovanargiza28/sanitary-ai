@@ -1,0 +1,61 @@
+{
+  "factoryName": "SafeVision Kimchi Factory",
+  "timezone": "Asia/Seoul",
+  "violationConfirmationMs": 3000,
+  "shifts": {
+    "FIRST": {
+      "name": "Day shift",
+      "start": "08:00",
+      "end": "16:00"
+    },
+    "SECOND": {
+      "name": "Evening shift",
+      "start": "16:00",
+      "end": "00:00"
+    }
+  },
+  "requiredPpeByRoom": {
+    "RAW_MATERIAL_PREPARATION": [
+      "HAIRNET",
+      "MASK",
+      "GLOVES",
+      "PROTECTIVE_COAT",
+      "SAFETY_FOOTWEAR"
+    ],
+    "WASHING_CUTTING": [
+      "HAIRNET",
+      "MASK",
+      "GLOVES",
+      "PROTECTIVE_COAT",
+      "SAFETY_FOOTWEAR"
+    ],
+    "SEASONING_MIXING": [
+      "HAIRNET",
+      "MASK",
+      "GLOVES",
+      "PROTECTIVE_COAT",
+      "SAFETY_FOOTWEAR"
+    ],
+    "PACKAGING": [
+      "HAIRNET",
+      "MASK",
+      "GLOVES",
+      "PROTECTIVE_COAT",
+      "SAFETY_FOOTWEAR"
+    ],
+    "COLD_STORAGE": [
+      "HAIRNET",
+      "MASK",
+      "GLOVES",
+      "PROTECTIVE_COAT",
+      "SAFETY_FOOTWEAR"
+    ],
+    "QUALITY_CONTROL": [
+      "HAIRNET",
+      "MASK",
+      "GLOVES",
+      "PROTECTIVE_COAT",
+      "SAFETY_FOOTWEAR"
+    ]
+  }
+}

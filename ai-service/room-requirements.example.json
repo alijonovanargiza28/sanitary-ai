@@ -1,0 +1,44 @@
+{
+  "RAW_MATERIAL_PREPARATION": [
+    "HAIRNET",
+    "MASK",
+    "GLOVES",
+    "PROTECTIVE_COAT",
+    "SAFETY_FOOTWEAR"
+  ],
+  "WASHING_CUTTING": [
+    "HAIRNET",
+    "MASK",
+    "GLOVES",
+    "PROTECTIVE_COAT",
+    "SAFETY_FOOTWEAR"
+  ],
+  "SEASONING_MIXING": [
+    "HAIRNET",
+    "MASK",
+    "GLOVES",
+    "PROTECTIVE_COAT",
+    "SAFETY_FOOTWEAR"
+  ],
+  "PACKAGING": [
+    "HAIRNET",
+    "MASK",
+    "GLOVES",
+    "PROTECTIVE_COAT",
+    "SAFETY_FOOTWEAR"
+  ],
+  "COLD_STORAGE": [
+    "HAIRNET",
+    "MASK",
+    "GLOVES",
+    "PROTECTIVE_COAT",
+    "SAFETY_FOOTWEAR"
+  ],
+  "QUALITY_CONTROL": [
+    "HAIRNET",
+    "MASK",
+    "GLOVES",
+    "PROTECTIVE_COAT",
+    "SAFETY_FOOTWEAR"
+  ]
+}

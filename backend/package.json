@@ -1,0 +1,43 @@
+{
+  "name": "safevision-backend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "nest start --watch",
+    "build": "nest build",
+    "start": "node dist/main.js",
+    "lint": "eslint src prisma/seed.ts",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.seed.json --noEmit",
+    "prisma:validate": "prisma validate",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate:deploy": "prisma migrate deploy",
+    "prisma:seed": "prisma db seed",
+    "seed:build": "tsc -p tsconfig.seed.json",
+    "seed:test": "npm run seed:build && node --test prisma/seed.test.cjs",
+    "test:detection": "npm run build && node --test test/detection.test.cjs",
+    "test:tracking": "npm run build && node --test test/tracking.test.cjs",
+    "test:incidents": "npm run build && node --test test/incidents.test.cjs",
+    "test:incidents:integration": "npm run build && node --test test/incidents.integration.cjs",
+    "admin:create": "node scripts/create-admin.cjs"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/platform-express": "^11.1.0",
+    "@nestjs/config": "^4.0.0",
+    "@prisma/client": "^6.19.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.0",
+    "@types/node": "^20.19.0",
+    "typescript": "^5.9.0",
+    "prisma": "^6.19.0",
+    "eslint": "^9.39.0",
+    "typescript-eslint": "^8.46.0"
+  },
+  "prisma": {
+    "seed": "npm run seed:build && node dist-seed/seed.js"
+  }
+}

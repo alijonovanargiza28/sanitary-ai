@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "jsx": "react-jsx",
+    "noEmit": false,
+    "incremental": false,
+    "outDir": ".test-ui",
+    "rootDir": "src",
+    "allowJs": false
+  },
+  "include": [
+    "src/components/tracking-display.tsx"
+  ],
+  "exclude": [
+    "node_modules",
+    ".next",
+    ".test-build",
+    ".test-ui"
+  ]
+}

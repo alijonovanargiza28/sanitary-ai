@@ -1,0 +1,24 @@
+'use client';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
+import { useLocale } from './locale-provider';
+import styles from './app-shell.module.css';
+
+type Mode='dark'|'light';
+const ThemeContext=createContext<{mode:Mode;setMode:(mode:Mode)=>void}>({mode:'dark',setMode:()=>{}});
+export function useAppearance(){return useContext(ThemeContext)}
+export function AppShell({children}:{children:React.ReactNode}){
+ const {locale,setLocale}=useLocale(), ko=locale==='ko'; const path=usePathname();
+ const [mode,setModeState]=useState<Mode>('dark'),[collapsed,setCollapsed]=useState(false),[api,setApi]=useState<boolean|null>(null),[engine,setEngine]=useState<boolean|null>(null);
+ useEffect(()=>{let active=true;Promise.resolve().then(()=>{try{const saved=localStorage.getItem('sanitari-theme');if(active&&(saved==='light'||saved==='dark'))setModeState(saved)}catch{}});return()=>{active=false}},[]);
+ function setMode(value:Mode){setModeState(value);try{localStorage.setItem('sanitari-theme',value)}catch{}}
+ const theme=useMemo(()=>createTheme({palette:{mode,primary:{main:'#3b82f6'},background:mode==='dark'?{default:'#0b1018',paper:'#151e2b'}:{default:'#f2f5f9',paper:'#fff'}},typography:{fontFamily:'Inter, Arial, sans-serif'},shape:{borderRadius:6}}),[mode]);
+ useEffect(()=>{const controller=new AbortController();async function check(){try{const r=await fetch('/api/system-status',{cache:'no-store',signal:controller.signal});const data=await r.json();setApi(data.api===true);setEngine(data.engine===true)}catch{if(!controller.signal.aborted){setApi(false);setEngine(false)}}}void check();const timer=setInterval(check,30000);return()=>{controller.abort();clearInterval(timer)}},[]);
+ const links=[['/',ko?'개요':'Overview','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],['/live-camera',ko?'실시간 모니터링':'Live monitoring','M3 6h13v12H3z M16 10l5-3v10l-5-3z'],['/detection',ko?'이미지 검사':'Image detection','M4 5h16v14H4z M8 9h.01 M5 17l5-5 3 3 2-2 4 4'],['/incidents',ko?'사고 이력':'Incident history','M12 3l10 18H2z M12 9v5 M12 17h.01'],['/dataset-capture',ko?'데이터셋 촬영':'Dataset capture','M4 7h4l2-3h4l2 3h4v12H4z M12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6z']];
+ const label=links.find(x=>x[0]===path)?.[1]??(ko?'설정':'Settings');
+ const icon=(d:string)=><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={d}/></svg>;
+ const status=(v:boolean|null)=>v===null?(ko?'확인 중':'Checking'):v?(ko?'연결됨':'Online'):(ko?'연결 안 됨':'Unavailable');
+ return <ThemeContext.Provider value={{mode,setMode}}><ThemeProvider theme={theme}><CssBaseline/><div className={`${styles.shell} ${mode==='light'?styles.light:''} ${collapsed?styles.collapsed:''}`}><aside className={styles.sidebar}><Link href="/" className={styles.brand} aria-label="Sanitari AI"><span className={styles.mark}>{icon('M12 2l8 3v6c0 5-3 8-8 11-5-3-8-6-8-11V5z M8 12l3 3 5-6')}</span><span className={styles.brandText}><strong>SANITARI <b>AI</b></strong><small>INDUSTRIAL MONITORING</small></span></Link><div className={styles.sideLabel}>{ko?'작업 공간':'WORKSPACE'}</div><nav>{links.map(([href,text,d])=><Link title={text} key={href} href={href} className={path===href?styles.active:''}>{icon(d)}<span>{text}</span></Link>)}</nav><div className={styles.bottom}><Link href="/settings" title={ko?'설정':'Settings'} className={path==='/settings'?styles.active:''}>{icon('M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2')}<span>{ko?'설정':'Settings'}</span></Link><button onClick={()=>setCollapsed(!collapsed)} aria-label={collapsed?'Expand sidebar':'Collapse sidebar'}>{icon('M15 5l-7 7 7 7')}<span>{ko?'사이드바 접기':'Collapse sidebar'}</span></button></div></aside><div className={styles.body}><header className={styles.header}><div className={styles.crumb}>Sanitari AI <span>/</span> {label}</div><div className={styles.actions}><span title={ko?'모델 준비 상태':'Model readiness'}><i className={engine===null?styles.pending:engine?styles.ok:styles.bad}/>{ko?'AI 엔진':'AI Engine'}: {status(engine)}</span><span title={ko?'백엔드 연결':'Backend connection'}><i className={api===null?styles.pending:api?styles.ok:styles.bad}/>API: {status(api)}</span><button onClick={()=>setLocale(ko?'en':'ko')}>{ko?'KR / EN':'EN / KR'}</button><button aria-label={mode==='dark'?'Switch to light theme':'Switch to dark theme'} onClick={()=>setMode(mode==='dark'?'light':'dark')}>{mode==='dark'?'☀':'☾'}</button></div></header><div className={styles.content}>{children}</div></div></div></ThemeProvider></ThemeContext.Provider>
+}
