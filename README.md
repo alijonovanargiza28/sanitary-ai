@@ -35,6 +35,14 @@ Screenshots are not included until their image rights and privacy are reviewed. 
 
 `frontend/` UI and tests; `backend/` API, Prisma schema and migrations; `ai-service/` inference, configuration and tests; `scripts/` development checks.
 
+## Verification (20 December 2026)
+
+In the prepared checkout, frontend TypeScript checks passed, along with 8 image-detection and 13 live-camera unit tests. Backend TypeScript checks, build, and 11 detection-proxy tests passed. These tests use mocked inputs and do not establish field accuracy or live inference with an excluded checkpoint. A nonbreaking lockfile update addressed an upload dependency advisory, but four high-severity npm findings remain in the Prisma dependency chain. Review and remediate them before deployment.
+
+## License
+
+The project is licensed under [AGPL-3.0](LICENSE). Third-party libraries, models and datasets have their own terms. No model weights or datasets are included.
+
 ## Limitations
 
 Research prototype; not suitable for automated safety decisions. Live camera behavior, hardware integration and database-backed workflows require configuration and independent verification. Do not expose the service publicly without a security review. Model licensing, training data provenance and third-party dependency terms require separate review before distribution.
